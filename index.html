@@ -420,13 +420,13 @@
   <p>All three are the identical loop above. The <em>only</em> thing that differs is the shape of the data going in and the layer types that suit it.</p>
 
   <h3>Model 1 &mdash; Text classifier <span class="tag">// yes/no from words</span></h3>
-  <p>A network eats numbers, not strings, so step one is <strong>vectorization</strong>. We used <strong>TF-IDF</strong>: build a vocabulary from the corpus, then represent each document as a vector of word-importance scores. "IDF" down-weights words common to <em>every</em> document (like "the") and up-weights words that are rare overall but present here (like <code>greenhouse</code>) &mdash; so the informative tokens dominate. That vector feeds two <code>Dense</code> layers &rarr; one probability.</p>
+  <p>A network eats numbers, not strings, so step one is <strong>vectorization</strong>. We used <strong>TF-IDF</strong>: build a vocabulary from the corpus, then represent each document as a vector of word-importance scores. "IDF" down-weights words common to <em>every</em> document (like "the") and up-weights words that are rare overall but present here (like a distinctive category value) &mdash; so the informative tokens dominate. That vector feeds two <code>Dense</code> layers &rarr; one probability.</p>
   </div>
 
   <figure class="plate">
     <svg viewBox="0 0 720 132" role="img" aria-label="Text pipeline: raw string to TF-IDF vector to dense network to probability">
       <rect x="16" y="44" width="196" height="46" rx="5" class="bx"/>
-      <text x="114" y="66" text-anchor="middle" class="t2">"Senior ML Eng . greenhouse"</text>
+      <text x="114" y="66" text-anchor="middle" class="t2">"Senior ML Eng . source_A"</text>
       <text x="114" y="82" text-anchor="middle" class="t3">raw string</text>
       <line x1="212" y1="67" x2="252" y2="67" class="ln" marker-end="url(#ar)"/>
       <rect x="252" y="44" width="150" height="46" rx="5" class="bxa"/>
@@ -446,7 +446,7 @@
 
   <div class="col">
   <h3>Model 2 &mdash; Tabular DNN <span class="tag">// yes/no from columns</span></h3>
-  <p>Same target, but the input is already structured (comp band, title length, ATS category, keyword flags). Numeric columns get <strong>normalized</strong> (rescaled to mean&nbsp;0, so no single big-numbered feature dominates); the <code>ats</code> category gets <strong>one-hot encoded</strong> (turned into a 0/1 column per category, because "greenhouse" isn't numerically greater than "lever"). Then: the same Dense stack. We built 1 &amp; 2 on the <em>same</em> target deliberately &mdash; a controlled text-vs-structured experiment.</p>
+  <p>Same target, but the input is already structured (comp band, title length, a channel category, keyword flags). Numeric columns get <strong>normalized</strong> (rescaled to mean&nbsp;0, so no single big-numbered feature dominates); the channel category gets <strong>one-hot encoded</strong> (turned into a 0/1 column per category, because "source_A" isn't numerically greater than "source_B"). Then: the same Dense stack. We built 1 &amp; 2 on the <em>same</em> target deliberately &mdash; a controlled text-vs-structured experiment.</p>
 
   <h3>Model 3 &mdash; LSTM forecaster <span class="tag">// predict the next number in a sequence</span></h3>
   <p>An <strong>LSTM</strong> (Long Short-Term Memory) is a layer with an internal <strong>memory cell</strong> and "gates" that decide what to remember, forget, and output as it reads a sequence step by step. That memory is what lets it learn trend and seasonality. We fed it via a <strong>sliding window</strong> &mdash; a trick to manufacture supervised examples from one long series &mdash; then <strong>forecast recursively</strong> by feeding each prediction back in as the next input.</p>
@@ -494,7 +494,7 @@
   <p>Every "ML gotcha" below has an exact analogue in ordinary engineering. This section is what separates a real model from a misleading demo &mdash; and it's your strongest interview material, because you can reason about it.</p>
 
   <h3>Overfitting <span class="tag">// memorizing instead of generalizing</span></h3>
-  <p>Our first text model scored <strong>0.97 on training data but 0.44 on unseen data</strong> &mdash; it had <em>memorized</em> the 228 training rows like a lookup table rather than learning a rule, so it failed on anything new. This is the identical bug to <strong>hardcoding answers to your exact test cases</strong>: the suite passes, the code is broken.</p>
+  <p>Our first text model scored <strong>0.97 on training data but 0.44 on unseen data</strong> &mdash; it had <em>memorized</em> the few-hundred training rows like a lookup table rather than learning a rule, so it failed on anything new. This is the identical bug to <strong>hardcoding answers to your exact test cases</strong>: the suite passes, the code is broken.</p>
   </div>
 
   <figure class="plate">
@@ -521,7 +521,7 @@
   <p>We fit the text vectorizer and the number-scaler on the <strong>training portion only</strong>. Compute them over the whole dataset and information about the test set "leaks" into training, inflating your scores dishonestly &mdash; like <strong>benchmarking with the answer sheet open</strong>. Same discipline as never letting future data touch a backtest.</p>
 
   <h3>Class imbalance <span class="tag">// the "always return false" trap</span></h3>
-  <p>Only ~30% of applications got a response. A model that <em>always predicts "no"</em> scores 70% accuracy and is <strong>completely useless</strong>. We applied <strong>class weights</strong> &mdash; make errors on the rare "yes" cost more &mdash; so the optimizer can't ignore the minority class. It's also why we don't report raw accuracy.</p>
+  <p>Only ~30% of the examples are the positive class. A model that <em>always predicts "no"</em> scores 70% accuracy and is <strong>completely useless</strong>. We applied <strong>class weights</strong> &mdash; make errors on the rare "yes" cost more &mdash; so the optimizer can't ignore the minority class. It's also why we don't report raw accuracy.</p>
   </div>
 
   <figure class="plate">
@@ -551,7 +551,7 @@
         </g>
       </g>
     </svg>
-    <figcaption><b>FIG.09</b> &mdash; With only ~227 rows a single split is noisy, so we rotate the held-out fold five times and average &mdash; hence results reported as <code>0.56 &plusmn; 0.05</code>, a mean with an error bar rather than one lucky run.</figcaption>
+    <figcaption><b>FIG.09</b> &mdash; With only a few hundred rows a single split is noisy, so we rotate the held-out fold five times and average &mdash; hence results reported as <code>0.56 &plusmn; 0.05</code>, a mean with an error bar rather than one lucky run.</figcaption>
   </figure>
 
   <div class="col">
@@ -577,7 +577,7 @@
   <div class="col">
   <div class="analogy">
     <span class="k">The honest summary</span>
-    <p>Our numbers are <b>modest because the signal is genuinely weak and the data small</b> &mdash; responses are mostly automated acks that track the ATS, not the job text. We reported that via cross-validation and baseline comparisons instead of cherry-picking one split. <b>Understanding <i>why</i> a model is mediocre is worth more than a pretty number you can't explain.</b></p>
+    <p>Our numbers are <b>modest because the signal is genuinely weak and the data small</b> &mdash; the positive label is largely driven by a structural field rather than the free text. We reported that via cross-validation and baseline comparisons instead of cherry-picking one split. <b>Understanding <i>why</i> a model is mediocre is worth more than a pretty number you can't explain.</b></p>
   </div>
   </div>
 </section>
@@ -617,7 +617,7 @@
 </section>
 
 <footer>
-  <div>END OF DOC &middot; <b>ml/</b> &mdash; 3 TensorFlow/Keras models on real pipeline data</div>
+  <div>END OF DOC &middot; <b>ml/</b> &mdash; 3 TensorFlow/Keras models on a real-world dataset</div>
   <div style="margin-top:6px">Models: <b>NLP text classifier</b> (CV ROC-AUC 0.56) &middot; <b>tabular DNN</b> (0.53) &middot; <b>LSTM forecaster</b> (beats naive 19%)</div>
 </footer>
 
